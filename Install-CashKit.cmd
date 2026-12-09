@@ -86,7 +86,7 @@ function Install-CashKit([string]$folder, [scriptblock]$status) {
     try {
         $plugin = Join-Path $temp.FullName 'ScheduleCashKit.dll'
         & $status 23 'Downloading and verifying Cash Kit...'
-        Download-Verified 'https://github.com/Manixpcshot/schedule-i-cash-kit/releases/download/v0.3.1/ScheduleCashKit.dll' $plugin '20E73B7F2FB1EE5FB701DCA6CFC1025400141257962D315152AFFE4FC3EB5AA5'
+        Download-Verified 'https://github.com/Manixpcshot/schedule-i-cash-kit/releases/download/v0.4.0/ScheduleCashKit.dll' $plugin 'F8798EE0AC54B9750CE24680DFDF2BC93C7F7CDE7F2097DC1ED1425F472B25BD'
 
         if (!$hasMelonLoader) {
             & $status 48 'Downloading and verifying MelonLoader...'

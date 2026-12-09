@@ -12,7 +12,7 @@ using MelonLoader;
 using MelonLoader.Utils;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(ScheduleCashKit.CashMenu), "Schedule I Cash Kit", "0.3.1", "Manixpcshot")]
+[assembly: MelonInfo(typeof(ScheduleCashKit.CashMenu), "Schedule I Cash Kit", "0.4.0", "Manixpcshot")]
 [assembly: MelonGame("TVGS", "Schedule I")]
 
 namespace ScheduleCashKit;
@@ -58,6 +58,7 @@ public sealed partial class CashMenu : MelonMod
         AnimateButton();
         MaintainPlayer();
         VerifyPendingChange();
+        CheckAchievementSave();
         if (overlay == null)
             return;
 
@@ -101,7 +102,11 @@ public sealed partial class CashMenu : MelonMod
         ResetItemCatalog();
     }
 
-    public override void OnApplicationQuit() => Close();
+    public override void OnApplicationQuit()
+    {
+        Close();
+        DisposeAchievementCallback();
+    }
 
     private void Open()
     {
@@ -129,6 +134,7 @@ public sealed partial class CashMenu : MelonMod
     {
         if (!open)
             return;
+        CancelAchievementConfirmation();
         FinishDrag();
         RememberAmount();
         open = false;

@@ -249,6 +249,7 @@ public sealed partial class CashMenu
             label.rectTransform.anchoredPosition = new Vector2(Design.Icons && iconAtlas != null ? 16f : 0f, 0f);
         }
         if (tab == ItemsTab) DrawItems();
+        if (tab == AchievementsTab) DrawAchievements();
         RefreshStudio();
     }
 

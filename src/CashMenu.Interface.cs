@@ -23,11 +23,12 @@ public sealed partial class CashMenu
     private static readonly Color ErrorColor = new(1f, 0.60f, 0.59f);
     private static readonly Color[] Accents = { new(0.99f, 0.70f, 0.47f), new(0.50f, 0.92f, 0.81f), new(0.76f, 0.68f, 1f) };
     private static readonly string[] AccentNames = { "Copper", "Mint", "Lilac" };
-    private static readonly string[] TabNames = { "Cash", "Items", "Player", "Settings", "Profiles", "Design" };
+    private static readonly string[] TabNames = { "Cash", "Items", "Player", "Settings", "Profiles", "Design", "Achievements" };
     private const int ItemsTab = 1;
     private const int PlayerTab = 2;
     private const int ProfilesTab = 4;
     private const int DesignTab = 5;
+    private const int AchievementsTab = 6;
 
     private Color Accent => KitDesign.IsHex(Design.Accent) ? Hex(Design.Accent) : Accents[Options.Accent];
     private GameObject? overlay;
@@ -94,13 +95,14 @@ public sealed partial class CashMenu
         for (int i = 0; i < TabNames.Length; i++)
         {
             int index = i;
-            var button = MakeButton(card, TabNames[i], -316, 88 - i * 42, 116, () => SelectTab(index), out var label);
+            var button = MakeButton(card, TabNames[i], -316, 93 - i * 36, 116, () => SelectTab(index), out var label);
             tabs[i] = button;
+            if (i == AchievementsTab) label.fontSize = 10.5f;
             var marker = Block(button.transform, "Active tab", -54, 0, 2, 18, Accent, track: false).gameObject.GetComponent<Image>();
             marker.raycastTarget = false;
             tabMarkers[i] = marker;
             tabLabels[i] = label;
-            AddNavigationIcon(button.transform, i);
+            AddNavigationIcon(button.transform, i == AchievementsTab ? ProfilesTab : i);
         }
         Text(card, "F5  /  F8", -315, -176, 120, 25, 13, Muted);
         session = Text(card, "", 122, 161, 130, 24, 12, Muted, centered: true);
@@ -122,7 +124,8 @@ public sealed partial class CashMenu
             else if (i == ItemsTab) BuildItems(page);
             else if (i == 3) BuildSettings(page);
             else if (i == ProfilesTab) BuildProfiles(page);
-            else BuildStudio(page);
+            else if (i == DesignTab) BuildStudio(page);
+            else BuildAchievements(page);
         }
         statusSurface = Block(card, "Footer", -173, -175, 497, 46, Surface).gameObject.GetComponent<Image>();
         statusSurface.raycastTarget = false;
@@ -250,6 +253,7 @@ public sealed partial class CashMenu
 
     private void SelectTab(int selected)
     {
+        CancelAchievementConfirmation();
         pageVisibility = tab == selected ? 1f : 0f;
         tab = selected;
         for (int i = 0; i < pages.Length; i++)
@@ -261,6 +265,7 @@ public sealed partial class CashMenu
         if (tab == ProfilesTab) RefreshProfiles();
         if (tab == ItemsTab) DrawItems();
         if (tab == DesignTab) RefreshStudio();
+        if (tab == AchievementsTab) RefreshAchievements(force: true);
         nextRefresh = 0f;
     }
 
@@ -298,6 +303,9 @@ public sealed partial class CashMenu
         if (tab == ItemsTab)
             RefreshItemCatalog(solo);
 
+        if (tab == AchievementsTab)
+            RefreshAchievements();
+
         if (tab == PlayerTab)
         {
             var health = solo ? player!.Health : null;
@@ -310,7 +318,7 @@ public sealed partial class CashMenu
             refillStamina!.text = holdStamina ? "Stamina refill: On" : "Stamina refill: Off";
         }
 
-        status!.text = message.Length > 0 ? message : !solo && tab <= PlayerTab
+        status!.text = message.Length > 0 ? message : !solo && (tab <= PlayerTab || tab == AchievementsTab)
             ? "Load a solo world to enable gameplay controls."
             : "";
         statusSurface!.enabled = status.text.Length > 0;

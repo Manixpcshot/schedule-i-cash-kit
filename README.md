@@ -9,6 +9,7 @@ An open-source utility menu for the Windows default (IL2CPP) branch of Schedule 
 | Player | Health, wanted status, stamina refill, XP boosts, and morning/noon/night presets |
 | Settings | Live FPS, frame time, and resolution HUD with two positions, FPS-only mode, menu animations, and three accent colors |
 | Profiles | Three named slots for the HUD, full interface design, and custom cash amount |
+| Achievements | Browse and search the Steam catalog, filter locked achievements, and unlock one or all |
 | Design | Custom hex colors, scale, opacity, draggable placement, motion style and speed, rounded or square buttons, optional tab art, and copy/paste for sharing themes |
 
 Settings, profiles, and starred items live in `UserData/ScheduleCashKit.json`. Cash and stamina refill switches reset when leaving a solo world.
@@ -16,6 +17,8 @@ Settings, profiles, and starred items live in `UserData/ScheduleCashKit.json`. C
 Open **Items** after loading a solo world. Search by name or by item ID, select a result, enter a quantity from 1 to 999, then select **Add to inventory**. **Star** saves the item for future sessions.
 
 In **Design**, enter five six-digit hex colors and choose **Apply colors**. Drag the **CASH KIT** title to position the menu, or enter X and Y directly. **Copy theme** and **Paste theme** share a design using the clipboard. Save any design to one of the three named **Profiles** to switch between them later.
+
+Launch the game from Steam and load a solo world to use the unlock buttons in **Achievements**. Select one achievement or choose **Unlock all…** to target every locked achievement, including those outside the current filter. Press the same button again within ten seconds to submit the change to your Steam profile.
 
 The Copper theme uses warm action buttons and a dark slate surface. Use **Design → Reset design** to apply the new default palette if you have custom colors saved. Previously saved profiles retain their colors.
 
@@ -51,6 +54,8 @@ The DLL is written to `src/bin/Release/net6.0`.
 [نصب‌کنندهٔ خودکار ویندوز](https://github.com/Manixpcshot/schedule-i-cash-kit/releases/latest/download/Install-CashKit.cmd) را وقتی بازی بسته است اجرا کن. مسیر شناسایی‌شدهٔ استیم را تأیید کن یا با **Browse** پوشهٔ حاوی `Schedule I.exe` را انتخاب کن. با **Install mod** می‌توانی مراحل نصب مود و پیش‌نیازش را ببینی. بعد بازی را اجرا کن، وارد دنیای تک‌نفره شو و **F5** یا **F8** را بزن.
 
 در تب **Settings** می‌توانی HUD، جای آن، رنگ و انیمیشن را تغییر بدهی. تب **Profiles** سه جای ذخیره برای همین تنظیمات و مبلغ دلخواه دارد. شارژ خودکار پول و استقامت با خروج از دنیای تک‌نفره خاموش می‌شود.
+
+تب **Achievements** فهرست دستاوردهای استیم، جست‌وجو و فیلتر دستاوردهای قفل‌شده را دارد. بازی را از استیم اجرا کن و وارد دنیای تک‌نفره شو. برای ثبت روی پروفایل استیم، **Unlock selected** یا **Unlock all...** را بزن و تا ده ثانیه همان دکمه را دوباره بزن.
 
 در تب **Items** بعد از ورود به دنیای تک‌نفره، آیتم را بر اساس اسم یا شناسه جست‌وجو کن، تعداد را وارد کن و **Add to inventory** را بزن. برای ذخیره در علاقه‌مندی‌ها **Star** را بزن.
 
