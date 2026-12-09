@@ -21,7 +21,9 @@ The Copper theme uses warm action buttons and a dark slate surface. Use **Design
 
 ## Install
 
-Download and run [Install-CashKit.cmd](https://github.com/Manixpcshot/schedule-i-cash-kit/releases/latest/download/Install-CashKit.cmd) with the game closed. It finds Schedule I in your Steam libraries, verifies the downloads, and installs or updates Cash Kit. It installs MelonLoader if it is missing. Launch the game, load a solo world, and press **F5** or **F8**.
+Download and run [Install-CashKit.cmd](https://github.com/Manixpcshot/schedule-i-cash-kit/releases/latest/download/Install-CashKit.cmd) with the game closed. The setup window detects your Steam installation and lets you choose a different folder with **Browse**. Confirm that it points to the installed game, then select **Install mod**. Setup verifies the mod and installs MelonLoader if it is missing. Launch the game, load a solo world, and press **F5** or **F8**.
+
+The installer requires a local Windows IL2CPP copy of Schedule I. For a terminal-only install, pass the game folder as the first argument to `Install-CashKit.cmd`.
 
 ### Manual installation
 
@@ -46,7 +48,7 @@ The DLL is written to `src/bin/Release/net6.0`.
 
 ## راهنمای فارسی
 
-[نصب‌کنندهٔ خودکار ویندوز](https://github.com/Manixpcshot/schedule-i-cash-kit/releases/latest/download/Install-CashKit.cmd) را وقتی بازی بسته است اجرا کن. پوشهٔ استیم را پیدا می‌کند و مود را نصب یا به‌روز می‌کند. بعد بازی را از استیم اجرا کن، وارد دنیای تک‌نفره شو و **F5** یا **F8** را بزن.
+[نصب‌کنندهٔ خودکار ویندوز](https://github.com/Manixpcshot/schedule-i-cash-kit/releases/latest/download/Install-CashKit.cmd) را وقتی بازی بسته است اجرا کن. مسیر شناسایی‌شدهٔ استیم را تأیید کن یا با **Browse** پوشهٔ حاوی `Schedule I.exe` را انتخاب کن. با **Install mod** می‌توانی مراحل نصب مود و پیش‌نیازش را ببینی. بعد بازی را اجرا کن، وارد دنیای تک‌نفره شو و **F5** یا **F8** را بزن.
 
 در تب **Settings** می‌توانی HUD، جای آن، رنگ و انیمیشن را تغییر بدهی. تب **Profiles** سه جای ذخیره برای همین تنظیمات و مبلغ دلخواه دارد. شارژ خودکار پول و استقامت با خروج از دنیای تک‌نفره خاموش می‌شود.
 
