@@ -146,14 +146,17 @@ function Show-Setup {
     Add-Type -AssemblyName System.Windows.Forms,System.Drawing
     [System.Windows.Forms.Application]::EnableVisualStyles()
 
-    $ink = [Drawing.ColorTranslator]::FromHtml('#171B22')
-    $panel = [Drawing.ColorTranslator]::FromHtml('#28313E')
-    $muted = [Drawing.ColorTranslator]::FromHtml('#CCD3DF')
+    $ink = [Drawing.ColorTranslator]::FromHtml('#161A21')
+    $surface = [Drawing.ColorTranslator]::FromHtml('#202731')
+    $field = [Drawing.ColorTranslator]::FromHtml('#171E27')
+    $line = [Drawing.ColorTranslator]::FromHtml('#4A5768')
+    $muted = [Drawing.ColorTranslator]::FromHtml('#B9C4D3')
     $white = [Drawing.ColorTranslator]::FromHtml('#F7F1E8')
     $copper = [Drawing.ColorTranslator]::FromHtml('#FBB579')
+    $errorColor = [Drawing.ColorTranslator]::FromHtml('#FFAA9B')
     $form = New-Object Windows.Forms.Form
-    $form.Text = 'Schedule I Cash Kit Setup'
-    $form.ClientSize = [Drawing.Size]::new(688, 374)
+    $form.Text = 'Schedule I | Cash Kit Setup'
+    $form.ClientSize = [Drawing.Size]::new(688, 416)
     $form.StartPosition = 'CenterScreen'
     $form.FormBorderStyle = 'FixedDialog'
     $form.AutoScaleMode = 'Dpi'
@@ -162,69 +165,110 @@ function Show-Setup {
     $form.ForeColor = $white
     $form.Font = [Drawing.Font]::new('Segoe UI', 10)
     $form.Tag = $false
+    $headingFont = [Drawing.Font]::new('Segoe UI', 22, [Drawing.FontStyle]::Bold)
+    $boldFont = [Drawing.Font]::new('Segoe UI', 10, [Drawing.FontStyle]::Bold)
 
-    function Label([string]$text, [int]$y, [int]$height) {
-        $control = New-Object Windows.Forms.Label
-        $control.Text = $text
-        $control.SetBounds(28, $y, 632, $height)
-        $form.Controls.Add($control)
+    function New-SetupPanel($parent, [int]$x, [int]$y, [int]$width, [int]$height, [Drawing.Color]$background) {
+        $control = New-Object Windows.Forms.Panel
+        $control.SetBounds($x, $y, $width, $height)
+        $control.BackColor = $background
+        $parent.Controls.Add($control)
         return $control
     }
 
-    function Button([string]$text, [int]$x, [int]$y, [int]$width, [switch]$Primary) {
+    function New-SetupLabel($parent, [string]$text, [int]$x, [int]$y, [int]$width, [int]$height) {
+        $control = New-Object Windows.Forms.Label
+        $control.Text = $text
+        $control.SetBounds($x, $y, $width, $height)
+        $parent.Controls.Add($control)
+        return $control
+    }
+
+    function New-SetupButton($parent, [string]$text, [int]$x, [int]$y, [int]$width, [switch]$Primary) {
         $control = New-Object Windows.Forms.Button
         $control.Text = $text
-        $control.SetBounds($x, $y, $width, 38)
+        $control.SetBounds($x, $y, $width, 40)
         $control.FlatStyle = 'Flat'
-        $control.BackColor = $panel
+        $control.BackColor = $surface
         $control.ForeColor = $white
-        $control.FlatAppearance.BorderColor = $muted
+        $control.FlatAppearance.BorderColor = $line
+        $control.FlatAppearance.MouseOverBackColor = [Drawing.ColorTranslator]::FromHtml('#303A48')
+        $control.FlatAppearance.MouseDownBackColor = $field
         if ($Primary) {
+            $control.Font = $boldFont
             $control.BackColor = $copper
             $control.ForeColor = $ink
             $control.FlatAppearance.BorderSize = 0
+            $control.FlatAppearance.MouseOverBackColor = [Drawing.ColorTranslator]::FromHtml('#FFC997')
+            $control.FlatAppearance.MouseDownBackColor = [Drawing.ColorTranslator]::FromHtml('#E69B61')
         }
-        $form.Controls.Add($control)
+        $parent.Controls.Add($control)
         return $control
     }
 
-    $title = Label 'Cash Kit Setup' 21 45
-    $title.ForeColor = $copper
-    $title.Font = [Drawing.Font]::new('Segoe UI', 24, [Drawing.FontStyle]::Bold)
-    $intro = Label 'Install or update the Cash Kit mod for Schedule I on Windows.' 77 25
+    $null = New-SetupPanel $form 26 23 38 3 $copper
+    $title = New-SetupLabel $form 'Install Cash Kit' 23 30 636 48
+    $title.Font = $headingFont
+    $intro = New-SetupLabel $form 'Set up the Cash Kit mod for your installed copy of Schedule I.' 25 86 635 27
     $intro.ForeColor = $muted
-    $null = Label 'Game folder' 120 26
+
+    $location = New-SetupPanel $form 26 126 636 126 $surface
+    $folderLabel = New-SetupLabel $location 'Game folder' 15 13 250 22
+    $folderLabel.Font = $boldFont
 
     $pathBox = New-Object Windows.Forms.TextBox
-    $pathBox.SetBounds(28, 149, 522, 30)
-    $pathBox.BackColor = $panel
+    $pathBox.AccessibleName = 'Game folder path'
+    $pathBox.SetBounds(18, 46, 502, 27)
+    $pathBox.BackColor = $field
     $pathBox.ForeColor = $white
-    $form.Controls.Add($pathBox)
+    $location.Controls.Add($pathBox)
     $pathBox.Text = [string](Find-Game)
-    $browse = Button 'Browse...' 562 144 98
-    $detect = Button 'Detect Steam' 28 190 135
-    $progress = New-Object Windows.Forms.ProgressBar
-    $progress.SetBounds(28, 248, 632, 10)
-    $progress.AccessibleName = 'Installation progress'
-    $form.Controls.Add($progress)
-    $feedback = Label 'Choose the folder that contains Schedule I.exe, then select Install mod.' 270 42
+    $browse = New-SetupButton $location 'Browse...' 532 38 86
+    $detect = New-SetupButton $location 'Detect Steam' 18 83 126
+    $detect.Height = 31
+    $hint = New-SetupLabel $location 'Select the folder containing Schedule I.exe.' 156 89 456 26
+    $hint.ForeColor = $muted
+
+    $statusCard = New-SetupPanel $form 26 266 636 88 $surface
+    $statusTitle = New-SetupLabel $statusCard 'Ready to install' 15 10 464 21
+    $statusTitle.Font = $boldFont
+    $percentage = New-SetupLabel $statusCard '' 522 10 96 21
+    $percentage.TextAlign = 'MiddleRight'
+    $percentage.ForeColor = $copper
+    $progressTrack = New-SetupPanel $statusCard 18 38 600 4 $line
+    $progress = New-SetupPanel $progressTrack 0 0 0 4 $copper
+    $feedback = New-SetupLabel $statusCard '' 15 49 608 37
     $feedback.ForeColor = $muted
 
-    $close = Button 'Close' 28 321 100
-    $openFolder = Button 'Open folder' 384 321 118
-    $openFolder.Enabled = $false
-    $install = Button 'Install mod' 514 321 146 -Primary
+    $close = New-SetupButton $form 'Close' 26 366 92
+    $openFolder = New-SetupButton $form 'Open folder' 381 366 115
+    $openFolder.Visible = $false
+    $install = New-SetupButton $form 'Install mod' 510 366 152 -Primary
     $form.AcceptButton = $install
     $form.CancelButton = $close
+
+    function Set-SetupState([string]$heading, [string]$detail, [int]$step = 0, [switch]$Failure) {
+        $statusTitle.Text = $heading
+        $statusTitle.ForeColor = if ($Failure) { $errorColor } elseif ($step -eq 100) { $copper } else { $white }
+        $feedback.Text = $detail
+        $percentage.Text = if ($step -gt 0) { "$step%" } else { '' }
+        $progress.Width = [int]($progressTrack.ClientSize.Width * $step / 100)
+    }
 
     $close.Add_Click({ $form.Close() })
     $form.Add_FormClosing({ param($sender, $eventArgs) if ($form.Tag) { $eventArgs.Cancel = $true } })
     $pathBox.Add_TextChanged({
         $install.Enabled = !$form.Tag -and ![string]::IsNullOrWhiteSpace($pathBox.Text)
-        $openFolder.Enabled = $false
-        $progress.Value = 0
+        $openFolder.Visible = $false
+        Set-SetupState 'Ready to install' 'Confirm the game folder, then select Install mod.'
     })
     $install.Enabled = ![string]::IsNullOrWhiteSpace($pathBox.Text)
+    $initialDetail = if ($install.Enabled) {
+        'Steam folder detected. Confirm the location or select Browse to change it.'
+    } else {
+        'Use Browse to locate your installed game, then select Install mod.'
+    }
+    Set-SetupState 'Ready to install' $initialDetail
     $openFolder.Add_Click({ Start-Process -FilePath 'explorer.exe' -ArgumentList ('"' + $pathBox.Text + '"') })
     $browse.Add_Click({
         $picker = New-Object Windows.Forms.FolderBrowserDialog
@@ -240,39 +284,42 @@ function Show-Setup {
         $detected = Find-Game
         if ($detected) {
             $pathBox.Text = $detected
-            $feedback.ForeColor = $muted
-            $feedback.Text = 'Steam installation found. Confirm the folder, then select Install mod.'
+            Set-SetupState 'Steam installation found' 'Confirm the folder, then select Install mod.'
         }
         else {
-            $feedback.ForeColor = $muted
-            $feedback.Text = 'Steam installation was not found. Use Browse to choose the folder manually.'
+            Set-SetupState 'Select the game folder' 'Steam installation was not found. Use Browse to choose the folder manually.'
         }
     })
     $install.Add_Click({
         $form.Tag = $true
-        foreach ($control in @($pathBox, $browse, $detect, $install, $close, $openFolder)) { $control.Enabled = $false }
-        $feedback.ForeColor = $muted
+        $openFolder.Visible = $false
+        $install.Text = 'Installing...'
+        foreach ($control in @($pathBox, $browse, $detect, $install, $close)) { $control.Enabled = $false }
         try {
             Install-CashKit $pathBox.Text {
                 param($step, $detail)
-                $progress.Value = $step
-                $feedback.Text = $detail
-                $form.Refresh()
+                Set-SetupState 'Installing Cash Kit' $detail $step
+                $form.Update()
+                $statusCard.Refresh()
             }
-            $feedback.ForeColor = $copper
-            $openFolder.Enabled = $true
+            Set-SetupState 'Installation complete' 'Start Schedule I, load a solo world, and press F5 or F8.' 100
+            $openFolder.Visible = $true
         }
         catch {
-            $feedback.ForeColor = [Drawing.ColorTranslator]::FromHtml('#FFAA9B')
-            $feedback.Text = $_.Exception.Message
+            Set-SetupState 'Installation needs attention' $_.Exception.Message -Failure
         }
         finally {
             $form.Tag = $false
+            $install.Text = 'Install mod'
             foreach ($control in @($pathBox, $browse, $detect, $install, $close)) { $control.Enabled = $true }
         }
     })
     try { $null = $form.ShowDialog() }
-    finally { $form.Dispose() }
+    finally {
+        $form.Dispose()
+        $headingFont.Dispose()
+        $boldFont.Dispose()
+    }
 }
 
 try {
