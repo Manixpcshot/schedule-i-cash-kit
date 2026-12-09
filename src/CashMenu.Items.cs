@@ -189,7 +189,9 @@ public sealed partial class CashMenu
             row.Label.text = (favorites.Contains(item.Id) ? "Fav · " : "") + item.Name;
             row.Icon.sprite = item.Definition.Icon;
             row.Icon.enabled = row.Icon.sprite != null;
-            row.Button.targetGraphic.color = item == selectedItem ? Color.Lerp(ThemeCard, Accent, 0.30f) : ThemeCard;
+            Color fill = item == selectedItem ? Color.Lerp(ThemeCard, Accent, 0.27f) : ThemeCard;
+            row.Button.targetGraphic.color = fill;
+            row.Label.color = ReadableLabel(fill);
         }
         itemTitle!.text = selectedItem?.Name ?? "Select an item";
         itemSubtitle!.text = selectedItem == null ? "" : $"{selectedItem.Category}  ·  #{selectedItem.Id}";

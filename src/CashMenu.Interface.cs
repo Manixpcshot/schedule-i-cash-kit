@@ -21,8 +21,8 @@ public sealed partial class CashMenu
     private static readonly Color White = new(0.96f, 0.94f, 1f);
     private static readonly Color Muted = new(0.73f, 0.70f, 0.82f);
     private static readonly Color ErrorColor = new(1f, 0.60f, 0.59f);
-    private static readonly Color[] Accents = { new(0.99f, 0.65f, 0.54f), new(0.50f, 0.92f, 0.81f), new(0.76f, 0.68f, 1f) };
-    private static readonly string[] AccentNames = { "Peach", "Mint", "Lilac" };
+    private static readonly Color[] Accents = { new(0.99f, 0.70f, 0.47f), new(0.50f, 0.92f, 0.81f), new(0.76f, 0.68f, 1f) };
+    private static readonly string[] AccentNames = { "Copper", "Mint", "Lilac" };
     private static readonly string[] TabNames = { "Cash", "Items", "Player", "Settings", "Profiles", "Design" };
     private const int ItemsTab = 1;
     private const int PlayerTab = 2;
@@ -39,7 +39,8 @@ public sealed partial class CashMenu
     private readonly RectTransform[] pageRects = new RectTransform[TabNames.Length];
     private readonly CanvasGroup[] pageFades = new CanvasGroup[TabNames.Length];
     private float pageVisibility = 1f;
-    private readonly Image[] tabs = new Image[TabNames.Length];
+    private readonly Button[] tabs = new Button[TabNames.Length];
+    private readonly Image[] tabMarkers = new Image[TabNames.Length];
     private readonly TextMeshProUGUI[] tabLabels = new TextMeshProUGUI[TabNames.Length];
     private readonly CanvasGroup[] gameplay = new CanvasGroup[2];
     private TMP_InputField? amount;
@@ -49,6 +50,7 @@ public sealed partial class CashMenu
     private TextMeshProUGUI? playerLabel;
     private TextMeshProUGUI? session;
     private TextMeshProUGUI? status;
+    private Image? statusSurface;
     private TextMeshProUGUI? refillCash;
     private TextMeshProUGUI? refillStamina;
     private TextMeshProUGUI? hudSetting;
@@ -82,13 +84,10 @@ public sealed partial class CashMenu
         backdrop.anchorMax = Vector2.one;
         backdrop.offsetMin = Vector2.zero;
         backdrop.offsetMax = Vector2.zero;
-        backdrop.gameObject.AddComponent<Image>().color = new Color(0.026f, 0.017f, 0.047f, 0.72f);
+        backdrop.gameObject.AddComponent<Image>().color = new Color(0.025f, 0.032f, 0.047f, 0.68f);
 
         card = Child(backdrop, "Menu", 0, 0, 666, 412);
-        var face = card.gameObject.AddComponent<Image>();
-        themeBlocks.Add((face, Ink));
-        Block(card, "Navigation", -333, 0, 151, 412, Sidebar);
-        trim = Block(card, "Accent", -333, 205, 666, 3, Accent).gameObject.GetComponent<Image>();
+        BuildPanelChrome(card);
         Text(card, "CASH KIT", -314, 162, 125, 29, 22, White, bold: true);
         Text(card, "SCHEDULE I", -314, 139, 125, 20, 12, Muted, bold: true);
         dragHandle = Child(card, "Drag menu from here", -257, 154, 145, 75);
@@ -96,13 +95,16 @@ public sealed partial class CashMenu
         {
             int index = i;
             var button = MakeButton(card, TabNames[i], -316, 88 - i * 42, 116, () => SelectTab(index), out var label);
-            tabs[i] = button.GetComponent<Image>();
+            tabs[i] = button;
+            var marker = Block(button.transform, "Active tab", -54, 0, 2, 18, Accent, track: false).gameObject.GetComponent<Image>();
+            marker.raycastTarget = false;
+            tabMarkers[i] = marker;
             tabLabels[i] = label;
             AddNavigationIcon(button.transform, i);
         }
         Text(card, "F5  /  F8", -315, -176, 120, 25, 13, Muted);
         session = Text(card, "", 122, 161, 130, 24, 12, Muted, centered: true);
-        MakeButton(card, "Close", 263, 162, 48, Close);
+        MakeButton(card, "Close", 253, 162, 58, Close);
 
         for (int i = 0; i < pages.Length; i++)
         {
@@ -122,7 +124,8 @@ public sealed partial class CashMenu
             else if (i == ProfilesTab) BuildProfiles(page);
             else BuildStudio(page);
         }
-        Block(card, "Footer", -182, -177, 515, 58, Sidebar);
+        statusSurface = Block(card, "Footer", -173, -175, 497, 46, Surface).gameObject.GetComponent<Image>();
+        statusSurface.raycastTarget = false;
         status = Text(card, "", -160, -175, 468, 31, 13, Muted);
         SelectTab(tab);
         ApplyAppearance();
@@ -252,8 +255,8 @@ public sealed partial class CashMenu
         for (int i = 0; i < pages.Length; i++)
         {
             pages[i].SetActive(i == tab);
-            tabs[i].color = i == tab ? Color.Lerp(ThemeCard, Accent, 0.34f) : ThemeCard;
         }
+        StyleNavigation();
         AnimatePage();
         if (tab == ProfilesTab) RefreshProfiles();
         if (tab == ItemsTab) DrawItems();
@@ -310,6 +313,7 @@ public sealed partial class CashMenu
         status!.text = message.Length > 0 ? message : !solo && tab <= PlayerTab
             ? "Load a solo world to enable gameplay controls."
             : "";
+        statusSurface!.enabled = status.text.Length > 0;
         status.color = failed && message.Length > 0 ? ErrorColor : ThemeText;
     }
 
@@ -319,7 +323,7 @@ public sealed partial class CashMenu
         {
             ApplyTheme();
             trim.color = Accent;
-            tabs[tab].color = Color.Lerp(ThemeCard, Accent, 0.34f);
+            StyleNavigation();
             hudSetting!.text = Options.Hud ? "Performance HUD: On" : "Performance HUD: Off";
             detailSetting!.text = Options.DetailedHud ? "HUD detail: Full" : "HUD detail: FPS only";
             positionSetting!.text = Options.RightHud ? "HUD position: Top right" : "HUD position: Top left";
@@ -459,9 +463,17 @@ public sealed partial class CashMenu
         var rect = Block(parent, value, left, y, width, 35, bright ? ThemeButton : ThemeCard, track: false);
         var button = rect.gameObject.AddComponent<Button>();
         button.targetGraphic = rect.gameObject.GetComponent<Image>();
-        button.onClick.AddListener(DelegateSupport.ConvertDelegate<UnityAction>(click));
-        themeButtons.Add((button, bright));
         label = Text(rect, value, -width / 2f, 0, width, 35, 13, White, bold: true, centered: true);
+        var caption = label;
+        var border = Block(rect, "Button border", -width / 2f, 0, width, 35, Color.clear, track: false).gameObject.GetComponent<Image>();
+        border.raycastTarget = false;
+        themeButtons.Add(new StyledButton(button, caption, border, bright));
+        Action activate = () =>
+        {
+            PulseButton(caption);
+            click();
+        };
+        button.onClick.AddListener(DelegateSupport.ConvertDelegate<UnityAction>(activate));
         return button;
     }
 }

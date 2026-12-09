@@ -19,12 +19,10 @@ public sealed partial class CashMenu
     };
     private readonly List<(Image Element, Color Original)> themeBlocks = new();
     private readonly List<(TextMeshProUGUI Element, Color Original)> themeTexts = new();
-    private readonly List<(Button Element, bool Primary)> themeButtons = new();
     private readonly List<RawImage> navigationArt = new();
     private readonly TMP_InputField[] colorInputs = new TMP_InputField[5];
     private readonly Image[] colorChips = new Image[5];
     private Texture2D? iconAtlas;
-    private Sprite? roundedFace;
     private TMP_InputField? menuX;
     private TMP_InputField? menuY;
     private TextMeshProUGUI? scaleValue;
@@ -227,31 +225,20 @@ public sealed partial class CashMenu
         {
             if (element == null) continue;
             if (original == Ink) element.color = panel;
-            else if (original == Sidebar) element.color = Color.Lerp(panel, ThemeCard, 0.55f);
-            else if (original == Field) element.color = Color.Lerp(ThemeCard, ThemeButton, 0.35f);
-            else if (original == Surface) element.color = ThemeCard;
+            else if (original == Sidebar) element.color = Color.Lerp(panel, ThemeCard, 0.28f);
+            else if (original == Field) element.color = Color.Lerp(ThemeCard, ThemePanel, 0.35f);
+            else if (original == Surface)
+            {
+                element.color = ThemeCard;
+                SetShape(element, panelFill!);
+            }
         }
         foreach (var (element, original) in themeTexts)
         {
             if (element != null)
                 element.color = original == Muted ? Color.Lerp(ThemeText, ThemePanel, 0.26f) : ThemeText;
         }
-        foreach (var (button, primary) in themeButtons)
-        {
-            if (button == null) continue;
-            var face = button.image;
-            face.color = primary ? ThemeButton : ThemeCard;
-            face.sprite = Design.Rounded ? GetRoundedFace() : null;
-            face.type = face.sprite != null ? Image.Type.Sliced : Image.Type.Simple;
-            var colors = button.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = Color.Lerp(Color.white, Accent, 0.24f);
-            colors.selectedColor = colors.highlightedColor;
-            colors.pressedColor = new Color(.73f, .68f, .77f);
-            colors.fadeDuration = Options.Motion ? 0.20f * (100f / Design.Speed) : 0f;
-            colors.colorMultiplier = 1.15f;
-            button.colors = colors;
-        }
+        StyleButtons();
 
         foreach (var icon in navigationArt)
             icon.enabled = Design.Icons;
@@ -263,29 +250,6 @@ public sealed partial class CashMenu
         }
         if (tab == ItemsTab) DrawItems();
         RefreshStudio();
-    }
-
-    private Sprite GetRoundedFace()
-    {
-        if (roundedFace != null) return roundedFace;
-        const int size = 32;
-        const float radius = 7f;
-        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-        texture.wrapMode = TextureWrapMode.Clamp;
-        for (int y = 0; y < size; y++)
-        {
-            for (int x = 0; x < size; x++)
-            {
-                float dx = Mathf.Max(radius - (x + .5f), (x + .5f) - (size - radius), 0);
-                float dy = Mathf.Max(radius - (y + .5f), (y + .5f) - (size - radius), 0);
-                float alpha = Mathf.Clamp01(radius + .5f - Mathf.Sqrt(dx * dx + dy * dy));
-                texture.SetPixel(x, y, new Color(1f, 1f, 1f, alpha));
-            }
-        }
-        texture.Apply();
-        roundedFace = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(.5f, .5f),
-            100f, 0, SpriteMeshType.FullRect, new Vector4(8, 8, 8, 8));
-        return roundedFace;
     }
 
     private void AddNavigationIcon(Transform parent, int index)

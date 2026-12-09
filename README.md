@@ -17,6 +17,8 @@ Open **Items** after loading a solo world. Search by name or by item ID, select 
 
 In **Design**, enter five six-digit hex colors and choose **Apply colors**. Drag the **CASH KIT** title to position the menu, or enter X and Y directly. **Copy theme** and **Paste theme** share a design using the clipboard. Save any design to one of the three named **Profiles** to switch between them later.
 
+The Copper theme uses warm action buttons and a dark slate surface. Use **Design → Reset design** to apply the new default palette if you have custom colors saved. Previously saved profiles retain their colors.
+
 ## Install
 
 Download and run [Install-CashKit.cmd](https://github.com/Manixpcshot/schedule-i-cash-kit/releases/latest/download/Install-CashKit.cmd) with the game closed. It finds Schedule I in your Steam libraries, verifies the downloads, and installs or updates Cash Kit. It installs MelonLoader if it is missing. Launch the game, load a solo world, and press **F5** or **F8**.
@@ -51,6 +53,8 @@ The DLL is written to `src/bin/Release/net6.0`.
 در تب **Items** بعد از ورود به دنیای تک‌نفره، آیتم را بر اساس اسم یا شناسه جست‌وجو کن، تعداد را وارد کن و **Add to inventory** را بزن. برای ذخیره در علاقه‌مندی‌ها **Star** را بزن.
 
 در تب **Design** رنگ‌های دلخواه را با کد HEX وارد کن و **Apply colors** را بزن. اندازه، شفافیت، شکل دکمه‌ها و نوع حرکت قابل تغییر است. برای جابه‌جایی، عنوان **CASH KIT** را بکش یا X و Y را وارد کن. طرح‌ها با **Copy theme** و **Paste theme** قابل اشتراک‌اند.
+
+اگر طرح سفارشی داری و می‌خواهی تم مسی جدید را امتحان کنی، در تب **Design** گزینهٔ **Reset design** را بزن. رنگ طرح‌های ذخیره‌شده در **Profiles** حفظ می‌شود.
 
 ### نصب دستی
 

@@ -17,8 +17,8 @@ internal sealed record KitOptions(bool Hud = true, bool DetailedHud = true, bool
     };
 }
 
-internal sealed record KitDesign(string Accent = "", string Panel = "151421", string Card = "252338",
-    string Button = "594574", string Text = "F5F0FF", int Scale = 100, int Opacity = 100,
+internal sealed record KitDesign(string Accent = "", string Panel = "171B22", string Card = "28313E",
+    string Button = "FBB579", string Text = "F7F1E8", int Scale = 100, int Opacity = 100,
     int X = 0, int Y = 0, int Motion = 0, int Speed = 100, bool Rounded = true, bool Icons = true)
 {
     internal static bool IsHex(string? value) =>

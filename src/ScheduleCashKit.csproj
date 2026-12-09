@@ -2,7 +2,7 @@
   <PropertyGroup>
     <TargetFramework>net6.0</TargetFramework>
     <Nullable>enable</Nullable>
-    <Version>0.3.0</Version>
+    <Version>0.3.1</Version>
     <Loader>$(GameDir)/MelonLoader/net6</Loader>
     <Interop>$(GameDir)/MelonLoader/Il2CppAssemblies</Interop>
   </PropertyGroup>
