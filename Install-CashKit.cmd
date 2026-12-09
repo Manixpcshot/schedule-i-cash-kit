@@ -78,7 +78,7 @@ try {
     $temp = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ('ScheduleCashKit-' + [guid]::NewGuid()))
     Write-Host "Game folder: $game"
     Write-Host 'Downloading Cash Kit...'
-    Download-Verified 'https://github.com/Manixpcshot/schedule-i-cash-kit/releases/download/v0.1.0/ScheduleCashKit.dll' (Join-Path $temp.FullName 'ScheduleCashKit.dll') '63C4ABE06C03D26A4CAAFAA7D18029B53B341CC82C64BDA2BAA68446E961476D'
+    Download-Verified 'https://github.com/Manixpcshot/schedule-i-cash-kit/releases/download/v0.2.0/ScheduleCashKit.dll' (Join-Path $temp.FullName 'ScheduleCashKit.dll') 'FF8FD2E25F2A50CC9DB72C3F798C96E6111FB5958BA8DAF984E741398683D1DF'
 
     if (!$hasMelonLoader) {
         Write-Host 'Downloading MelonLoader 0.7.3 x64...'
@@ -96,7 +96,7 @@ try {
     if (!$hasMelonLoader) {
         Copy-Item -LiteralPath (Join-Path $extract 'version.dll') -Destination $loaderEntry
     }
-    Write-Host 'Cash Kit installed. Start Schedule I from Steam. The first launch may take a minute. Load your solo world and press F5 (Fn+F5 on some keyboards).' -ForegroundColor Green
+    Write-Host 'Cash Kit installed. Start Schedule I from Steam. The first launch may take a minute. Load your solo world and press F5 or F8.' -ForegroundColor Green
 }
 catch {
     Write-Host $_.Exception.Message -ForegroundColor Red

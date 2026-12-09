@@ -1,297 +1,354 @@
 using System;
 using System.Globalization;
+using System.IO;
 using Il2CppFishNet;
-using Il2CppInterop.Runtime;
-using Il2CppTMPro;
-using UnityEngine.Events;
-using UnityEngine.UI;
+using Il2CppScheduleOne.GameTime;
+using Il2CppScheduleOne.Levelling;
 using Il2CppScheduleOne.Money;
+using Il2CppScheduleOne.PlayerScripts.Health;
 using Il2CppScheduleOne.Persistence;
 using Il2CppScheduleOne.PlayerScripts;
 using MelonLoader;
+using MelonLoader.Utils;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(ScheduleCashKit.CashMenu), "Schedule I Cash Kit", "0.1.0", "Manixpcshot")]
+[assembly: MelonInfo(typeof(ScheduleCashKit.CashMenu), "Schedule I Cash Kit", "0.2.0", "Manixpcshot")]
 [assembly: MelonGame("TVGS", "Schedule I")]
 
 namespace ScheduleCashKit;
 
-public sealed class CashMenu : MelonMod
+public sealed partial class CashMenu : MelonMod
 {
-    private const float MaximumCash = 1_000_000;
-    private static readonly Color Ink = new(0.055f, 0.083f, 0.076f);
-    private static readonly Color Panel = new(0.10f, 0.16f, 0.14f);
-    private static readonly Color Mint = new(0.63f, 0.96f, 0.71f);
-    private static readonly Color Soft = new(0.72f, 0.79f, 0.75f);
+    private const int MaximumCash = 1_000_000;
+    private readonly string settingsPath = Path.Combine(MelonEnvironment.UserDataDirectory, "ScheduleCashKit.json");
+    private KitSettings settings = new();
+    private KitOptions Options => settings.Options;
     private bool open;
     private bool cursorWasVisible;
     private CursorLockMode previousLock;
     private float visibility;
-    private TMP_InputField? amount;
+    private int tab;
+    private int amountValue = 1000;
+    private bool holdCash;
+    private bool holdStamina;
+    private (Func<bool> Confirm, string Success, float Deadline)? pendingChange;
+    private float nextMaintenance;
+    private float nextRefresh;
     private string message = "";
     private bool failed;
-    private GameObject? overlay;
-    private CanvasGroup? fade;
-    private CanvasGroup? controls;
-    private TextMeshProUGUI? balance;
-    private TextMeshProUGUI? status;
+
     public override void OnInitializeMelon()
     {
-        LoggerInstance.Msg("F5 opens Cash Kit. Load a solo world before changing cash.");
+        try { settings = KitSettings.Read(settingsPath); }
+        catch (Exception exception) { LoggerInstance.Warning("Settings could not be loaded: " + exception.Message); }
+        amountValue = Options.Amount;
+        LoggerInstance.Msg("F5 or F8 opens Cash Kit. Gameplay controls require a solo world.");
     }
 
     public override void OnUpdate()
     {
-        if (Input.GetKeyDown(KeyCode.F5))
+        if (Input.GetKeyDown(KeyCode.F5) || Input.GetKeyDown(KeyCode.F8))
         {
-            if (open)
-            {
-                Close();
-                return;
-            }
-
-            previousLock = Cursor.lockState;
-            cursorWasVisible = Cursor.visible;
-            Open();
+            if (open) Close();
+            else Open();
         }
 
+        UpdateHud();
+        MaintainPlayer();
+        VerifyPendingChange();
         if (overlay == null)
             return;
 
-        visibility = Mathf.MoveTowards(visibility, open ? 1f : 0f, Time.unscaledDeltaTime * 8f);
+        visibility = Options.Motion
+            ? Mathf.MoveTowards(visibility, open ? 1f : 0f, Time.unscaledDeltaTime * 7f)
+            : open ? 1f : 0f;
         fade!.alpha = visibility;
+        card!.anchoredPosition = new Vector2(0, -18f * (1f - visibility) * (1f - visibility));
         if (!open && visibility <= 0f)
         {
-            overlay.SetActive(false);
+            if (overlay.activeSelf) overlay.SetActive(false);
             return;
         }
 
         if (open)
+            AnimatePage();
+
+        if (open && Time.unscaledTime >= nextRefresh)
+        {
+            nextRefresh = Time.unscaledTime + 0.18f;
             Refresh();
+        }
     }
 
     public override void OnLateUpdate()
     {
         if (!open)
             return;
-
-        Cursor.lockState = CursorLockMode.None;
-        Cursor.visible = true;
+        if (Cursor.lockState != CursorLockMode.None) Cursor.lockState = CursorLockMode.None;
+        if (!Cursor.visible) Cursor.visible = true;
     }
 
-    public override void OnSceneWasUnloaded(int buildIndex, string sceneName) => Close();
+    public override void OnSceneWasUnloaded(int buildIndex, string sceneName)
+    {
+        Close();
+        holdCash = false;
+        holdStamina = false;
+        pendingChange = null;
+    }
 
     public override void OnApplicationQuit() => Close();
-
-    private void Close()
-    {
-        if (!open)
-            return;
-
-        open = false;
-        if (fade != null)
-            fade.blocksRaycasts = false;
-        Cursor.lockState = previousLock;
-        Cursor.visible = cursorWasVisible;
-    }
-
-    private static MoneyManager? GetSoloWallet()
-    {
-        var loads = LoadManager.Instance;
-        if (loads == null || !loads.IsGameLoaded || loads.IsLoading || Player.Local == null ||
-            !InstanceFinder.IsServer || !InstanceFinder.IsClient)
-            return null;
-
-        var clients = InstanceFinder.ServerManager?.Clients;
-        return clients != null && clients.Count == 1 ? MoneyManager.Instance : null;
-    }
-
-    private void ChangeCash(bool set, int? preset = null)
-    {
-        var wallet = GetSoloWallet();
-        if (wallet == null)
-        {
-            Report("Load a solo world to change cash.", true);
-            return;
-        }
-
-        int value = preset.GetValueOrDefault();
-        if (preset == null && !int.TryParse(amount?.text, NumberStyles.None, CultureInfo.InvariantCulture, out value))
-        {
-            Report("Enter a whole-dollar amount from 0 to 1,000,000.", true);
-            return;
-        }
-
-        float current = wallet.cashBalance;
-        double target = set ? value : (double)current + value;
-        if (value < 0 || (!set && value == 0) || target < 0 || target > MaximumCash)
-        {
-            Report("Enter a valid amount. The resulting limit is $1,000,000.", true);
-            return;
-        }
-
-        if (Math.Abs(target - current) < 0.01)
-        {
-            Report($"Cash is already {FormatCash(current)}.", false);
-            return;
-        }
-
-        try
-        {
-            wallet.ChangeCashBalance((float)target - current, true, false);
-            float actual = wallet.cashBalance;
-            if (Math.Abs(actual - target) > 0.08)
-            {
-                Report("The game did not apply that amount.", true);
-                return;
-            }
-
-            Report($"Cash updated to {FormatCash(actual)}.", false);
-            LoggerInstance.Msg($"Cash updated from {FormatCash(current)} to {FormatCash(actual)}.");
-        }
-        catch (Exception exception)
-        {
-            Report("The game returned an error. See the MelonLoader log.", true);
-            LoggerInstance.Error(exception.ToString());
-        }
-    }
-
-    private void Report(string text, bool error)
-    {
-        message = text;
-        failed = error;
-    }
-
-    private static string FormatCash(float value) => "$" + value.ToString("N2", CultureInfo.InvariantCulture);
 
     private void Open()
     {
         try
         {
-            if (overlay == null)
-                BuildPanel();
-
+            if (overlay == null) BuildPanel();
+            previousLock = Cursor.lockState;
+            cursorWasVisible = Cursor.visible;
             message = "";
             overlay!.SetActive(true);
             fade!.blocksRaycasts = true;
             open = true;
+            Refresh();
         }
         catch (Exception exception)
         {
-            if (overlay != null)
-                UnityEngine.Object.Destroy(overlay);
+            if (overlay != null) UnityEngine.Object.Destroy(overlay);
             overlay = null;
+            Close();
             LoggerInstance.Error(exception.ToString());
         }
     }
 
-    private void Refresh()
+    private void Close()
     {
-        var wallet = GetSoloWallet();
-        controls!.interactable = wallet != null;
-        controls.blocksRaycasts = wallet != null;
-        string cash = wallet == null ? "—" : FormatCash(wallet.cashBalance);
-        if (balance!.text != cash)
-            balance.text = cash;
-
-        string footer = wallet == null ? "Load a solo world to enable cash controls." : message;
-        if (status!.text != footer)
-            status.text = footer;
-        status.color = failed && wallet != null ? new Color(1f, 0.66f, 0.57f) : Soft;
+        if (!open)
+            return;
+        RememberAmount();
+        open = false;
+        if (fade != null) fade.blocksRaycasts = false;
+        Cursor.lockState = previousLock;
+        Cursor.visible = cursorWasVisible;
     }
 
-    private void BuildPanel()
+    private static Player? SoloPlayer()
     {
-        overlay = new GameObject("Schedule I Cash Kit");
-        var canvas = overlay.AddComponent<Canvas>();
-        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-        canvas.sortingOrder = 32000;
-        overlay.AddComponent<GraphicRaycaster>();
-        var scaler = overlay.AddComponent<CanvasScaler>();
-        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
-        scaler.referenceResolution = new Vector2(960, 600);
-        scaler.matchWidthOrHeight = 1f;
-        fade = overlay.AddComponent<CanvasGroup>();
-        fade.alpha = 0f;
+        var loads = LoadManager.Instance;
+        if (loads == null || !loads.IsGameLoaded || loads.IsLoading ||
+            !InstanceFinder.IsServer || !InstanceFinder.IsClient)
+            return null;
 
-        var backdrop = Child(overlay.transform, "Backdrop", 0, 0, 0, 0);
-        backdrop.anchorMin = Vector2.zero;
-        backdrop.anchorMax = Vector2.one;
-        backdrop.offsetMin = Vector2.zero;
-        backdrop.offsetMax = Vector2.zero;
-        backdrop.gameObject.AddComponent<Image>().color = new Color(0f, 0f, 0f, 0.52f);
-
-        var panel = Child(backdrop, "Panel", 0, 0, 480, 310);
-        panel.gameObject.AddComponent<Image>().color = Ink;
-        Block(panel, "Accent", -240, 151, 480, 4, Mint);
-        Text(panel, "Cash Kit", -216, 113, 350, 42, 31, Color.white, bold: true);
-        Text(panel, "SCHEDULE I   /   SOLO", -213, 94, 290, 22, 13, Soft);
-        Button(panel, "F5", 168, 117, 48, 29, Close, Panel, Soft);
-
-        Block(panel, "Cash card", -216, 44, 432, 70, Panel);
-        Text(panel, "CASH ON HAND", -201, 63, 200, 21, 13, Soft);
-        balance = Text(panel, "—", -201, 34, 400, 38, 27, Mint, bold: true);
-
-        var body = Child(panel, "Controls", 0, 0, 480, 310);
-        controls = body.gameObject.AddComponent<CanvasGroup>();
-        Button(body, "+ $1,000", -216, -22, 136, 34, () => ChangeCash(false, 1_000), Mint, Ink);
-        Button(body, "+ $10,000", -68, -22, 136, 34, () => ChangeCash(false, 10_000), Mint, Ink);
-        Button(body, "+ $99,999", 80, -22, 136, 34, () => ChangeCash(false, 99_999), Mint, Ink);
-
-        Text(body, "CUSTOM AMOUNT  ($)", -216, -62, 200, 21, 13, Soft);
-        var field = Block(body, "Amount", -216, -92, 200, 35, Panel);
-        var entry = Text(field, "1000", -90, 0, 180, 34, 17, Color.white);
-        amount = field.gameObject.AddComponent<TMP_InputField>();
-        amount.textViewport = entry.rectTransform;
-        amount.textComponent = entry;
-        amount.characterLimit = 7;
-        amount.contentType = TMP_InputField.ContentType.IntegerNumber;
-        amount.text = "1000";
-
-        Button(body, "Add Cash", -4, -92, 104, 35, () => ChangeCash(false), Mint, Ink);
-        Button(body, "Set Cash", 112, -92, 104, 35, () => ChangeCash(true), Panel, Soft);
-        status = Text(panel, "", -216, -130, 432, 26, 13, Soft);
+        var clients = InstanceFinder.ServerManager?.Clients;
+        return clients != null && clients.Count == 1 ? Player.Local : null;
     }
 
-    private static RectTransform Child(Transform parent, string name, float x, float y, float width, float height)
+    private void InSolo(Func<Player, string> action)
     {
-        var child = new GameObject(name, Il2CppType.Of<RectTransform>());
-        var rect = child.GetComponent<RectTransform>();
-        rect.SetParent(parent, false);
-        rect.sizeDelta = new Vector2(width, height);
-        rect.anchoredPosition = new Vector2(x, y);
-        return rect;
+        var player = SoloPlayer();
+        if (player == null)
+        {
+            Report("Load a solo world to use gameplay controls.", true);
+            return;
+        }
+
+        try
+        {
+            string result = action(player);
+            Report(result);
+            LoggerInstance.Msg(result);
+        }
+        catch (Exception exception)
+        {
+            Report(exception.Message, true);
+            LoggerInstance.Warning(exception.ToString());
+        }
     }
 
-    private static RectTransform Block(Transform parent, string name, float left, float y,
-        float width, float height, Color color)
+    private void ChangeCash(bool set, int? preset = null)
     {
-        var rect = Child(parent, name, left + width / 2f, y, width, height);
-        rect.gameObject.AddComponent<Image>().color = color;
-        return rect;
+        if (preset == null && !TryAmount(out _))
+        {
+            Report("Enter a whole-dollar amount from 0 to 1,000,000.", true);
+            return;
+        }
+
+        int value = preset ?? amountValue;
+        InSolo(_ =>
+        {
+            var wallet = MoneyManager.Instance ?? throw new InvalidOperationException("Wallet unavailable.");
+            float current = wallet.cashBalance;
+            double target = set ? value : (double)current + value;
+            if ((!set && value == 0) || target < 0 || target > MaximumCash)
+                throw new InvalidOperationException("The resulting cash must be between $0 and $1,000,000.");
+            if (Math.Abs(target - current) < 0.01)
+                return $"Cash is already {FormatCash(current)}.";
+            wallet.ChangeCashBalance((float)target - current, true, false);
+            float actual = wallet.cashBalance;
+            if (Math.Abs(actual - target) > 0.08)
+                throw new InvalidOperationException("The game did not apply that amount.");
+            return $"Cash updated from {FormatCash(current)} to {FormatCash(actual)}.";
+        });
     }
 
-    private static TextMeshProUGUI Text(Transform parent, string value, float left, float y,
-        float width, float height, float size, Color color, bool bold = false, bool centered = false)
+    private void AddBank() => InSolo(_ =>
     {
-        var rect = Child(parent, "Text", left + width / 2f, y, width, height);
-        var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
-        text.fontSize = size;
-        text.color = color;
-        text.fontStyle = bold ? FontStyles.Bold : FontStyles.Normal;
-        text.alignment = centered ? TextAlignmentOptions.Center : TextAlignmentOptions.MidlineLeft;
-        text.raycastTarget = false;
-        text.text = value;
-        return text;
+        RequireNoPendingChange();
+        if (!TryAmount(out int value) || value <= 0)
+            throw new InvalidOperationException("Enter a positive whole-dollar amount.");
+        var wallet = MoneyManager.Instance ?? throw new InvalidOperationException("Wallet unavailable.");
+        float before = wallet.sync___get_value_onlineBalance();
+        double target = (double)before + value;
+        if (target > MaximumCash)
+            throw new InvalidOperationException("The resulting bank balance cannot exceed $1,000,000.");
+        wallet.CreateOnlineTransaction("Cash Kit", value, 1, "Solo deposit");
+        pendingChange = (() => wallet != null && wallet.sync___get_value_onlineBalance() >= target - 0.08,
+            $"Bank deposit confirmed: {FormatCash(value)}.", Time.unscaledTime + 2f);
+        return "Bank deposit submitted.";
+    });
+
+    private void AddXp(int value) => InSolo(_ =>
+    {
+        RequireNoPendingChange();
+        var levels = LevelManager.Instance ?? throw new InvalidOperationException("XP is unavailable.");
+        int before = levels.TotalXP;
+        levels.AddXP(value);
+        pendingChange = (() => levels != null && levels.TotalXP >= (long)before + value,
+            $"XP boost confirmed: +{value:N0} XP.", Time.unscaledTime + 2f);
+        return "XP boost submitted.";
+    });
+
+    private void RequireNoPendingChange()
+    {
+        if (pendingChange != null)
+            throw new InvalidOperationException("Wait for the previous bank or XP change to finish.");
     }
 
-    private static void Button(Transform parent, string value, float left, float y, float width, float height,
-        Action click, Color background, Color foreground)
+    private void VerifyPendingChange()
     {
-        var rect = Block(parent, value, left, y, width, height, background);
-        var button = rect.gameObject.AddComponent<Button>();
-        button.targetGraphic = rect.gameObject.GetComponent<Image>();
-        button.onClick.AddListener(DelegateSupport.ConvertDelegate<UnityAction>(click));
-        Text(rect, value, -width / 2f, 0, width, height, 14, foreground, bold: true, centered: true);
+        if (pendingChange is not { } change)
+            return;
+
+        if (SoloPlayer() == null)
+        {
+            pendingChange = null;
+            return;
+        }
+
+        if (change.Confirm())
+        {
+            pendingChange = null;
+            Report(change.Success);
+            LoggerInstance.Msg(change.Success);
+        }
+        else if (Time.unscaledTime >= change.Deadline)
+        {
+            pendingChange = null;
+            Report("The game did not confirm the requested change.", true);
+        }
     }
+
+    private void Heal() => InSolo(player =>
+    {
+        var health = player.Health;
+        if (health == null || health.CurrentHealth <= 0f)
+            throw new InvalidOperationException("Heal requires a living player.");
+        health.SetHealth(PlayerHealth.MaxHealth);
+        return $"Health is now {health.CurrentHealth:0}/{PlayerHealth.MaxHealth:0}.";
+    });
+
+    private void ClearWanted() => InSolo(player =>
+    {
+        var crime = player.CrimeData ?? throw new InvalidOperationException("Wanted status is unavailable.");
+        crime.SetPursuitLevel(default);
+        return $"Pursuit level: {crime.CurrentPursuitLevel}.";
+    });
+
+    private void SetClock(int value) => InSolo(_ =>
+    {
+        var clock = TimeManager.Instance ?? throw new InvalidOperationException("Clock is unavailable.");
+        clock.SetTime_Server(value);
+        return $"Clock set to {value / 100:00}:{value % 100:00}.";
+    });
+
+    private void ToggleCash() => InSolo(_ =>
+    {
+        holdCash = !holdCash;
+        return holdCash ? "Cash will refill below $99,999 in this session." : "Cash refill disabled.";
+    });
+
+    private void ToggleStamina() => InSolo(_ =>
+    {
+        holdStamina = !holdStamina;
+        return holdStamina ? "Stamina refill enabled for this session." : "Stamina refill disabled.";
+    });
+
+    private void MaintainPlayer()
+    {
+        if ((!holdCash && !holdStamina) || Time.unscaledTime < nextMaintenance)
+            return;
+        nextMaintenance = Time.unscaledTime + 0.2f;
+        var player = SoloPlayer();
+        if (player == null)
+        {
+            holdCash = holdStamina = false;
+            return;
+        }
+
+        try
+        {
+            if (holdCash && MoneyManager.Instance is { } wallet && wallet != null && wallet.cashBalance < 99_999f)
+                wallet.ChangeCashBalance(99_999f - wallet.cashBalance, false, false);
+            if (holdStamina && PlayerMovement.Instance is { } movement && movement != null &&
+                movement.CurrentStaminaReserve < PlayerMovement.StaminaReserveMax)
+                movement.SetStamina(PlayerMovement.StaminaReserveMax);
+        }
+        catch (Exception exception)
+        {
+            holdCash = holdStamina = false;
+            Report("Automatic refills stopped. See the MelonLoader log.", true);
+            LoggerInstance.Warning(exception.ToString());
+        }
+    }
+
+    private bool TryAmount(out int value)
+    {
+        if (!int.TryParse(amount?.text, NumberStyles.None, CultureInfo.InvariantCulture, out value) ||
+            value < 0 || value > MaximumCash)
+            return false;
+        amountValue = value;
+        return true;
+    }
+
+    private void RememberAmount()
+    {
+        if (amount != null && TryAmount(out int value) && Options.Amount != value)
+            SetOptions(Options with { Amount = value });
+    }
+
+    private bool SetOptions(KitOptions updated)
+    {
+        settings.Options = updated.Validate();
+        ApplyAppearance();
+        return SaveSettings();
+    }
+
+    private bool SaveSettings()
+    {
+        try { settings.Write(settingsPath); return true; }
+        catch (Exception exception)
+        {
+            Report("Settings could not be saved.", true);
+            LoggerInstance.Warning(exception.ToString());
+            return false;
+        }
+    }
+
+    private void Report(string text, bool error = false)
+    {
+        message = text;
+        failed = error;
+        nextRefresh = 0;
+    }
+
+    private static string FormatCash(float value) => "$" + value.ToString("N2", CultureInfo.InvariantCulture);
 }

@@ -1,10 +1,19 @@
 # Schedule I Cash Kit
 
-A small, open-source cash menu for the Windows default (IL2CPP) branch of Schedule I. It runs in solo worlds and uses the game's own wallet.
+An open-source utility menu for the Windows default (IL2CPP) branch of Schedule I. Gameplay controls use the game's own systems in solo worlds.
+
+| Tab | Controls |
+| --- | --- |
+| Cash | Cash and bank balances, quick cash presets, custom add/set amounts, bank deposits, and a session cash refill to $99,999 |
+| Player | Health, wanted status, stamina refill, XP boosts, and morning/noon/night presets |
+| Settings | Live FPS, frame time, and resolution HUD with two positions, FPS-only mode, menu animations, and three accent colors |
+| Profiles | Three named slots for the HUD, appearance, and custom cash amount |
+
+Settings and profiles live in `UserData/ScheduleCashKit.json`. Cash and stamina refill switches reset when leaving a solo world.
 
 ## Install
 
-Download and run [Install-CashKit.cmd](https://github.com/Manixpcshot/schedule-i-cash-kit/releases/latest/download/Install-CashKit.cmd) with the game closed. It finds Schedule I in your Steam libraries, verifies the downloads, and installs MelonLoader and Cash Kit. Then launch the game, load a solo world, and press **F5**.
+Download and run [Install-CashKit.cmd](https://github.com/Manixpcshot/schedule-i-cash-kit/releases/latest/download/Install-CashKit.cmd) with the game closed. It finds Schedule I in your Steam libraries, verifies the downloads, and installs or updates Cash Kit. It installs MelonLoader if it is missing. Launch the game, load a solo world, and press **F5** or **F8**.
 
 ### Manual installation
 
@@ -15,7 +24,7 @@ Download and run [Install-CashKit.cmd](https://github.com/Manixpcshot/schedule-i
 
 The resulting cash limit for a change is $1,000,000. Remove `Mods/ScheduleCashKit.dll` with the game closed to uninstall.
 
-If F5 does nothing, check for `MelonLoader/Latest.log` next to `Schedule I.exe`. The log should include `Schedule I Cash Kit`. If it does not, close the game and run the installer. On keyboards with media keys, try **Fn+F5**.
+If F5 does nothing, try **F8** or **Fn+F5** on a keyboard with media keys. Check `MelonLoader/Latest.log` next to `Schedule I.exe` for `Schedule I Cash Kit`. Close the game and run the installer if that line is missing.
 
 ## Build
 
@@ -29,7 +38,9 @@ The DLL is written to `src/bin/Release/net6.0`.
 
 ## راهنمای فارسی
 
-[نصب‌کنندهٔ خودکار ویندوز](https://github.com/Manixpcshot/schedule-i-cash-kit/releases/latest/download/Install-CashKit.cmd) را وقتی بازی بسته است اجرا کن. پوشهٔ استیم را پیدا می‌کند و MelonLoader و مود را نصب می‌کند. بعد بازی را از استیم اجرا کن، وارد دنیای تک‌نفره شو و **F5** را بزن. اگر کلیدهای بالای کیبورد روی حالت چندرسانه‌ای هستند، **Fn+F5** را امتحان کن.
+[نصب‌کنندهٔ خودکار ویندوز](https://github.com/Manixpcshot/schedule-i-cash-kit/releases/latest/download/Install-CashKit.cmd) را وقتی بازی بسته است اجرا کن. پوشهٔ استیم را پیدا می‌کند و مود را نصب یا به‌روز می‌کند. بعد بازی را از استیم اجرا کن، وارد دنیای تک‌نفره شو و **F5** یا **F8** را بزن.
+
+در تب **Settings** می‌توانی HUD، جای آن، رنگ و انیمیشن را تغییر بدهی. تب **Profiles** سه جای ذخیره برای همین تنظیمات و مبلغ دلخواه دارد. شارژ خودکار پول و استقامت با خروج از دنیای تک‌نفره خاموش می‌شود.
 
 ### نصب دستی
 
