@@ -70,7 +70,7 @@ public sealed partial class CashMenu
             style.Border.color = style.Primary
                 ? Color.Lerp(face, ReadableLabel(face), .16f)
                 : Color.Lerp(face, ThemeText, .22f);
-            style.Caption.color = ReadableLabel(face, style.Primary);
+            style.Caption.color = ReadableLabel(face);
 
             var colors = button.colors;
             colors.normalColor = new Color(.90f, .90f, .90f);
@@ -97,13 +97,14 @@ public sealed partial class CashMenu
         }
     }
 
-    private Color ReadableLabel(Color fill, bool primary = false)
+    private Color ReadableLabel(Color fill) => ReadableLabel(fill, ThemeText);
+
+    private static Color ReadableLabel(Color fill, Color preferred)
     {
-        Color preferred = ThemeText;
         float surface = Luminance(fill);
         float text = Luminance(preferred);
         float contrast = (Mathf.Max(surface, text) + .05f) / (Mathf.Min(surface, text) + .05f);
-        if (!primary || contrast >= 4.5f)
+        if (contrast >= 4.5f)
             return preferred;
         return surface > .20f ? DarkLabel : Color.white;
     }
@@ -142,7 +143,10 @@ public sealed partial class CashMenu
     private static Sprite CreateSurface(int radius, bool borderOnly, bool shade = true)
     {
         const int size = 36;
-        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+        var texture = new Texture2D(size, size, TextureFormat.RGBA32, false)
+        {
+            hideFlags = HideFlags.DontUnloadUnusedAsset
+        };
         texture.wrapMode = TextureWrapMode.Clamp;
         for (int y = 0; y < size; y++)
         {
@@ -163,7 +167,9 @@ public sealed partial class CashMenu
         }
         texture.Apply(false, true);
         float edge = radius + 2;
-        return Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(.5f, .5f),
+        var sprite = Sprite.Create(texture, new Rect(0, 0, size, size), new Vector2(.5f, .5f),
             100f, 0, SpriteMeshType.FullRect, new Vector4(edge, edge, edge, edge));
+        sprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
+        return sprite;
     }
 }

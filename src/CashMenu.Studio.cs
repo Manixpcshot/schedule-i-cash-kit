@@ -35,13 +35,18 @@ public sealed partial class CashMenu
     private Vector2? dragOrigin;
     private Vector2 dragStartPosition;
     private KitDesign Design => Options.Design ?? DefaultDesign;
-    private Color ThemePanel => Hex(Design.Panel);
-    private Color ThemeCard => Hex(Design.Card);
-    private Color ThemeButton => Hex(Design.Button);
-    private Color ThemeText => Hex(Design.Text);
+    private Color ThemePanel => Hex(Design.Panel, Ink);
+    private Color ThemeCard => Hex(Design.Card, Surface);
+    private Color ThemeButton => Hex(Design.Button, Accents[0]);
+    private Color ThemeText => Hex(Design.Text, White);
+    private Color ThemeField => Color.Lerp(ThemeCard, ThemePanel, 0.35f);
 
-    private static Color Hex(string hex) =>
-        ColorUtility.TryParseHtmlString("#" + hex, out Color color) ? color : White;
+    private static Color Hex(string hex, Color fallback)
+    {
+        if (!KitDesign.TryHex(hex, out uint rgb))
+            return fallback;
+        return new Color32((byte)(rgb >> 16), (byte)(rgb >> 8), (byte)rgb, 255);
+    }
 
     private void BuildStudio(RectTransform page)
     {
@@ -188,7 +193,7 @@ public sealed partial class CashMenu
         for (int i = 0; i < colors.Length; i++)
         {
             colorInputs[i].text = colors[i];
-            colorChips[i].color = Hex(colors[i]);
+            colorChips[i].color = Hex(colors[i], ThemePanel);
         }
         scaleValue!.text = $"Scale {Design.Scale}%";
         opacityValue!.text = $"Panel opacity {Design.Opacity}%";
@@ -226,7 +231,7 @@ public sealed partial class CashMenu
             if (element == null) continue;
             if (original == Ink) element.color = panel;
             else if (original == Sidebar) element.color = Color.Lerp(panel, ThemeCard, 0.28f);
-            else if (original == Field) element.color = Color.Lerp(ThemeCard, ThemePanel, 0.35f);
+            else if (original == Field) element.color = ThemeField;
             else if (original == Surface)
             {
                 element.color = ThemeCard;
@@ -236,7 +241,9 @@ public sealed partial class CashMenu
         foreach (var (element, original) in themeTexts)
         {
             if (element != null)
-                element.color = original == Muted ? Color.Lerp(ThemeText, ThemePanel, 0.26f) : ThemeText;
+                element.color = original == Field
+                    ? ReadableLabel(ThemeField)
+                    : ReadableLabel(ThemePanel, original == Muted ? Color.Lerp(ThemeText, ThemePanel, 0.26f) : ThemeText);
         }
         StyleButtons();
 
@@ -262,7 +269,10 @@ public sealed partial class CashMenu
                 using Stream source = typeof(CashMenu).Assembly.GetManifestResourceStream("ScheduleCashKit.Assets.NavigationIcons.png")!;
                 using var buffer = new MemoryStream();
                 source.CopyTo(buffer);
-                iconAtlas = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+                iconAtlas = new Texture2D(2, 2, TextureFormat.RGBA32, false)
+                {
+                    hideFlags = HideFlags.DontUnloadUnusedAsset
+                };
                 if (!ImageConversion.LoadImage(iconAtlas, buffer.ToArray()))
                     throw new InvalidOperationException("Icon atlas could not be decoded.");
                 iconAtlas.wrapMode = TextureWrapMode.Clamp;

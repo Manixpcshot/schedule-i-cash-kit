@@ -30,7 +30,7 @@ public sealed partial class CashMenu
     private const int DesignTab = 5;
     private const int AchievementsTab = 6;
 
-    private Color Accent => KitDesign.IsHex(Design.Accent) ? Hex(Design.Accent) : Accents[Options.Accent];
+    private Color Accent => Hex(Design.Accent, Accents[Options.Accent]);
     private GameObject? overlay;
     private CanvasGroup? fade;
     private RectTransform? card;
@@ -77,6 +77,7 @@ public sealed partial class CashMenu
         themeButtons.Clear();
         navigationArt.Clear();
         overlay = CreateCanvas("Schedule I Cash Kit", 32000, interactive: true);
+        UnityEngine.Object.DontDestroyOnLoad(overlay);
         canvasRect = overlay.GetComponent<RectTransform>();
         fade = overlay.AddComponent<CanvasGroup>();
         fade.alpha = 0f;
@@ -322,7 +323,7 @@ public sealed partial class CashMenu
             ? "Load a solo world to enable gameplay controls."
             : "";
         statusSurface!.enabled = status.text.Length > 0;
-        status.color = failed && message.Length > 0 ? ErrorColor : ThemeText;
+        status.color = ReadableLabel(ThemeCard, failed && message.Length > 0 ? ErrorColor : ThemeText);
     }
 
     private void ApplyAppearance()
@@ -415,9 +416,10 @@ public sealed partial class CashMenu
         float left, float y, float width, int length, bool numeric)
     {
         var field = Block(parent, name, left, y, width, 35, Field);
-        var entry = Text(field, "", 10 - width / 2f, 0, width - 20, 34, 15, White);
+        var entry = Text(field, "", 10 - width / 2f, 0, width - 20, 34, 15, Field);
         var input = field.gameObject.AddComponent<TMP_InputField>();
         input.targetGraphic = field.gameObject.GetComponent<Image>();
+        input.transition = Selectable.Transition.None;
         input.textViewport = entry.rectTransform;
         input.textComponent = entry;
         input.characterLimit = length;

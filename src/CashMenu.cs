@@ -12,7 +12,7 @@ using MelonLoader;
 using MelonLoader.Utils;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(ScheduleCashKit.CashMenu), "Schedule I Cash Kit", "0.4.0", "Manixpcshot")]
+[assembly: MelonInfo(typeof(ScheduleCashKit.CashMenu), "Schedule I Cash Kit", "0.4.1", "Manixpcshot")]
 [assembly: MelonGame("TVGS", "Schedule I")]
 
 namespace ScheduleCashKit;
@@ -96,6 +96,8 @@ public sealed partial class CashMenu : MelonMod
     public override void OnSceneWasUnloaded(int buildIndex, string sceneName)
     {
         Close();
+        visibility = 0f;
+        if (overlay != null) overlay.SetActive(false);
         holdCash = false;
         holdStamina = false;
         pendingChange = null;
@@ -112,6 +114,9 @@ public sealed partial class CashMenu : MelonMod
     {
         try
         {
+            var loads = LoadManager.Instance;
+            if (loads != null && loads.IsLoading)
+                return;
             if (overlay == null) BuildPanel();
             previousLock = Cursor.lockState;
             cursorWasVisible = Cursor.visible;

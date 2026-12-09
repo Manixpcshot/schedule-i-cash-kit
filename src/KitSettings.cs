@@ -21,8 +21,14 @@ internal sealed record KitDesign(string Accent = "", string Panel = "171B22", st
     string Button = "FBB579", string Text = "F7F1E8", int Scale = 100, int Opacity = 100,
     int X = 0, int Y = 0, int Motion = 0, int Speed = 100, bool Rounded = true, bool Icons = true)
 {
-    internal static bool IsHex(string? value) =>
-        value?.Length == 6 && uint.TryParse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out _);
+    internal static bool IsHex(string? value) => TryHex(value, out _);
+
+    internal static bool TryHex(string? value, out uint rgb)
+    {
+        rgb = 0;
+        return value?.Length == 6 &&
+            uint.TryParse(value, NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out rgb);
+    }
 
     internal KitDesign Validate()
     {
