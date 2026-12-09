@@ -5,11 +5,17 @@ An open-source utility menu for the Windows default (IL2CPP) branch of Schedule 
 | Tab | Controls |
 | --- | --- |
 | Cash | Cash and bank balances, quick cash presets, custom add/set amounts, bank deposits, and a session cash refill to $99,999 |
+| Items | Live game catalog with native previews, name or ID search, category filters, starred items, and quantity controls. Grants require enough inventory space. |
 | Player | Health, wanted status, stamina refill, XP boosts, and morning/noon/night presets |
 | Settings | Live FPS, frame time, and resolution HUD with two positions, FPS-only mode, menu animations, and three accent colors |
-| Profiles | Three named slots for the HUD, appearance, and custom cash amount |
+| Profiles | Three named slots for the HUD, full interface design, and custom cash amount |
+| Design | Custom hex colors, scale, opacity, draggable placement, motion style and speed, rounded or square buttons, optional tab art, and copy/paste for sharing themes |
 
-Settings and profiles live in `UserData/ScheduleCashKit.json`. Cash and stamina refill switches reset when leaving a solo world.
+Settings, profiles, and starred items live in `UserData/ScheduleCashKit.json`. Cash and stamina refill switches reset when leaving a solo world.
+
+Open **Items** after loading a solo world. Search by name or by item ID, select a result, enter a quantity from 1 to 999, then select **Add to inventory**. **Star** saves the item for future sessions.
+
+In **Design**, enter five six-digit hex colors and choose **Apply colors**. Drag the **CASH KIT** title to position the menu, or enter X and Y directly. **Copy theme** and **Paste theme** share a design using the clipboard. Save any design to one of the three named **Profiles** to switch between them later.
 
 ## Install
 
@@ -42,9 +48,24 @@ The DLL is written to `src/bin/Release/net6.0`.
 
 در تب **Settings** می‌توانی HUD، جای آن، رنگ و انیمیشن را تغییر بدهی. تب **Profiles** سه جای ذخیره برای همین تنظیمات و مبلغ دلخواه دارد. شارژ خودکار پول و استقامت با خروج از دنیای تک‌نفره خاموش می‌شود.
 
+در تب **Items** بعد از ورود به دنیای تک‌نفره، آیتم را بر اساس اسم یا شناسه جست‌وجو کن، تعداد را وارد کن و **Add to inventory** را بزن. برای ذخیره در علاقه‌مندی‌ها **Star** را بزن.
+
+در تب **Design** رنگ‌های دلخواه را با کد HEX وارد کن و **Apply colors** را بزن. اندازه، شفافیت، شکل دکمه‌ها و نوع حرکت قابل تغییر است. برای جابه‌جایی، عنوان **CASH KIT** را بکش یا X و Y را وارد کن. طرح‌ها با **Copy theme** و **Paste theme** قابل اشتراک‌اند.
+
 ### نصب دستی
 
 1. [MelonLoader 0.7.3 x64](https://github.com/LavaGang/MelonLoader/releases/tag/v0.7.3) را کنار `Schedule I.exe` نصب کن. برای نسخهٔ پیش‌فرض بازی، [.NET 6 Desktop Runtime x64](https://dotnet.microsoft.com/en-us/download/dotnet/6.0) لازم است.
 2. یک‌بار بازی را باز کن تا فایل‌های لازم ساخته شوند، بعد بازی را ببند.
 3. [فایل مود](https://github.com/Manixpcshot/schedule-i-cash-kit/releases/latest/download/ScheduleCashKit.dll) را در پوشهٔ `Mods` بازی کپی کن.
 4. وارد دنیای تک‌نفره شو و **F5** را بزن. برای مبلغ دلخواه، **Add Cash** آن را به پولت اضافه می‌کند و **Set Cash** موجودی نقد را روی همان عدد می‌گذارد. برای ماندگاری تغییرات، بازی را مثل همیشه ذخیره کن.
+
+## Navigation artwork
+
+The [six-icon transparent atlas](src/Assets/NavigationIcons.png) was created with the built-in ImageGen tool and is embedded in the DLL. In-game item thumbnails come from Schedule I itself.
+
+<details>
+<summary>ImageGen prompt</summary>
+
+> Create one transparent raster sprite atlas for a polished dark game overlay called Cash Kit. Exact arrangement: 3 columns by 2 rows, equal square cells, on a square canvas, all 6 objects centered in their cells with generous transparent padding and absolutely no overlap. Row 1 left to right: compact wallet holding two stylized banknotes, closed supply crate with latch, angular player's silhouette with an electric pulse. Row 2 left to right: dashboard adjustment sliders, stacked profile cards with circular portrait mark, two crossed artist tools (paintbrush and drafting pencil). Stylized miniature objects in warm apricot, coral, muted violet and dark graphite, crisp bold bevelled shapes, softly lit, highly legible reduced to 24px, same visual weight and scale, no lettering or numbers, no background, no frames and no grid lines. True alpha outside each shape. The four outermost edges and the two vertical cell boundaries and one horizontal cell boundary must be empty.
+
+</details>

@@ -23,18 +23,24 @@ public sealed partial class CashMenu
     private static readonly Color ErrorColor = new(1f, 0.60f, 0.59f);
     private static readonly Color[] Accents = { new(0.99f, 0.65f, 0.54f), new(0.50f, 0.92f, 0.81f), new(0.76f, 0.68f, 1f) };
     private static readonly string[] AccentNames = { "Peach", "Mint", "Lilac" };
-    private static readonly string[] TabNames = { "Cash", "Player", "Settings", "Profiles" };
+    private static readonly string[] TabNames = { "Cash", "Items", "Player", "Settings", "Profiles", "Design" };
+    private const int ItemsTab = 1;
+    private const int PlayerTab = 2;
+    private const int ProfilesTab = 4;
+    private const int DesignTab = 5;
 
-    private Color Accent => Accents[Options.Accent];
+    private Color Accent => KitDesign.IsHex(Design.Accent) ? Hex(Design.Accent) : Accents[Options.Accent];
     private GameObject? overlay;
     private CanvasGroup? fade;
     private RectTransform? card;
     private Image? trim;
-    private readonly GameObject[] pages = new GameObject[4];
-    private readonly RectTransform[] pageRects = new RectTransform[4];
-    private readonly CanvasGroup[] pageFades = new CanvasGroup[4];
+    private RectTransform? canvasRect;
+    private readonly GameObject[] pages = new GameObject[TabNames.Length];
+    private readonly RectTransform[] pageRects = new RectTransform[TabNames.Length];
+    private readonly CanvasGroup[] pageFades = new CanvasGroup[TabNames.Length];
     private float pageVisibility = 1f;
-    private readonly Image[] tabs = new Image[4];
+    private readonly Image[] tabs = new Image[TabNames.Length];
+    private readonly TextMeshProUGUI[] tabLabels = new TextMeshProUGUI[TabNames.Length];
     private readonly CanvasGroup[] gameplay = new CanvasGroup[2];
     private TMP_InputField? amount;
     private TMP_InputField? profileName;
@@ -63,7 +69,12 @@ public sealed partial class CashMenu
 
     private void BuildPanel()
     {
+        themeBlocks.Clear();
+        themeTexts.Clear();
+        themeButtons.Clear();
+        navigationArt.Clear();
         overlay = CreateCanvas("Schedule I Cash Kit", 32000, interactive: true);
+        canvasRect = overlay.GetComponent<RectTransform>();
         fade = overlay.AddComponent<CanvasGroup>();
         fade.alpha = 0f;
         var backdrop = Child(overlay.transform, "Backdrop", 0, 0, 0, 0);
@@ -74,16 +85,20 @@ public sealed partial class CashMenu
         backdrop.gameObject.AddComponent<Image>().color = new Color(0.026f, 0.017f, 0.047f, 0.72f);
 
         card = Child(backdrop, "Menu", 0, 0, 666, 412);
-        card.gameObject.AddComponent<Image>().color = Ink;
+        var face = card.gameObject.AddComponent<Image>();
+        themeBlocks.Add((face, Ink));
         Block(card, "Navigation", -333, 0, 151, 412, Sidebar);
         trim = Block(card, "Accent", -333, 205, 666, 3, Accent).gameObject.GetComponent<Image>();
         Text(card, "CASH KIT", -314, 162, 125, 29, 22, White, bold: true);
         Text(card, "SCHEDULE I", -314, 139, 125, 20, 12, Muted, bold: true);
+        dragHandle = Child(card, "Drag menu from here", -257, 154, 145, 75);
         for (int i = 0; i < TabNames.Length; i++)
         {
             int index = i;
-            var button = MakeButton(card, TabNames[i], -316, 88 - i * 44, 116, () => SelectTab(index));
+            var button = MakeButton(card, TabNames[i], -316, 88 - i * 42, 116, () => SelectTab(index), out var label);
             tabs[i] = button.GetComponent<Image>();
+            tabLabels[i] = label;
+            AddNavigationIcon(button.transform, i);
         }
         Text(card, "F5  /  F8", -315, -176, 120, 25, 13, Muted);
         session = Text(card, "", 122, 161, 130, 24, 12, Muted, centered: true);
@@ -95,15 +110,17 @@ public sealed partial class CashMenu
             pages[i] = page.gameObject;
             pageRects[i] = page;
             pageFades[i] = page.gameObject.AddComponent<CanvasGroup>();
-            if (i < gameplay.Length)
+            if (i == 0 || i == PlayerTab)
             {
                 var body = Child(page, "Gameplay controls", 0, 0, 666, 412);
-                gameplay[i] = body.gameObject.AddComponent<CanvasGroup>();
+                gameplay[i == 0 ? 0 : 1] = body.gameObject.AddComponent<CanvasGroup>();
                 if (i == 0) BuildCash(page, body);
                 else BuildPlayer(page, body);
             }
-            else if (i == 2) BuildSettings(page);
-            else BuildProfiles(page);
+            else if (i == ItemsTab) BuildItems(page);
+            else if (i == 3) BuildSettings(page);
+            else if (i == ProfilesTab) BuildProfiles(page);
+            else BuildStudio(page);
         }
         Block(card, "Footer", -182, -177, 515, 58, Sidebar);
         status = Text(card, "", -160, -175, 468, 31, 13, Muted);
@@ -160,7 +177,11 @@ public sealed partial class CashMenu
         MakeButton(page, "", 87, 61, 221, () => SetOptions(Options with { DetailedHud = !Options.DetailedHud }), out var details);
         MakeButton(page, "", -160, 8, 221, () => SetOptions(Options with { RightHud = !Options.RightHud }), out var position);
         MakeButton(page, "", 87, 8, 221, () => SetOptions(Options with { Motion = !Options.Motion }), out var motion);
-        MakeButton(page, "", -160, -45, 221, () => SetOptions(Options with { Accent = (Options.Accent + 1) % Accents.Length }), out var accent);
+        MakeButton(page, "", -160, -45, 221, () => SetOptions(Options with
+        {
+            Accent = (Options.Accent + 1) % Accents.Length,
+            Design = Design with { Accent = "" }
+        }), out var accent);
         MakeButton(page, "Reset appearance", 87, -45, 221, () => SetOptions(new KitOptions(Amount: Options.Amount)));
         hudSetting = hudToggle;
         detailSetting = details;
@@ -173,7 +194,7 @@ public sealed partial class CashMenu
     private void BuildProfiles(RectTransform page)
     {
         Text(page, "Profiles", -160, 160, 260, 42, 30, White, bold: true);
-        Text(page, "Save your HUD, appearance and custom amount.", -160, 110, 468, 24, 15, Muted);
+        Text(page, "Save your design, HUD, and custom cash amount.", -160, 110, 468, 24, 15, Muted);
         Text(page, "PROFILE NAME", -160, 78, 198, 21, 12, Muted, bold: true);
         profileName = FieldInput(page, "Profile name", "", -160, 46, 468, 24, false);
         for (int i = 0; i < slotLabels.Length; i++)
@@ -231,22 +252,24 @@ public sealed partial class CashMenu
         for (int i = 0; i < pages.Length; i++)
         {
             pages[i].SetActive(i == tab);
-            tabs[i].color = i == tab ? Accent * new Color(0.40f, 0.40f, 0.46f, 1f) : Surface;
+            tabs[i].color = i == tab ? Color.Lerp(ThemeCard, Accent, 0.34f) : ThemeCard;
         }
         AnimatePage();
-        if (tab == 3) RefreshProfiles();
+        if (tab == ProfilesTab) RefreshProfiles();
+        if (tab == ItemsTab) DrawItems();
+        if (tab == DesignTab) RefreshStudio();
         nextRefresh = 0f;
     }
 
     private void AnimatePage()
     {
         pageVisibility = Options.Motion
-            ? Mathf.MoveTowards(pageVisibility, 1f, Time.unscaledDeltaTime * 9f)
+            ? Mathf.MoveTowards(pageVisibility, 1f, Time.unscaledDeltaTime * 9f * Design.Speed / 100f)
             : 1f;
         if (pageFades[tab].alpha == pageVisibility)
             return;
         pageFades[tab].alpha = pageVisibility;
-        pageRects[tab].anchoredPosition = new Vector2(10f * (1f - pageVisibility), 0);
+        pageRects[tab].anchoredPosition = new Vector2(Design.Motion == 0 ? 10f * (1f - pageVisibility) : 0f, 0);
     }
 
     private void Refresh()
@@ -269,7 +292,10 @@ public sealed partial class CashMenu
             bankLabel!.text = wallet == null ? "—" : FormatCash(wallet.sync___get_value_onlineBalance());
             refillCash!.text = holdCash ? "Cash refill: On" : "Cash refill: Off";
         }
-        if (tab == 1)
+        if (tab == ItemsTab)
+            RefreshItemCatalog(solo);
+
+        if (tab == PlayerTab)
         {
             var health = solo ? player!.Health : null;
             var level = solo ? LevelManager.Instance : null;
@@ -281,31 +307,33 @@ public sealed partial class CashMenu
             refillStamina!.text = holdStamina ? "Stamina refill: On" : "Stamina refill: Off";
         }
 
-        status!.text = message.Length > 0 ? message : !solo && tab < 2
+        status!.text = message.Length > 0 ? message : !solo && tab <= PlayerTab
             ? "Load a solo world to enable gameplay controls."
             : "";
-        status.color = failed && message.Length > 0 ? ErrorColor : Muted;
+        status.color = failed && message.Length > 0 ? ErrorColor : ThemeText;
     }
 
     private void ApplyAppearance()
     {
         if (overlay != null && trim != null)
         {
+            ApplyTheme();
             trim.color = Accent;
-            tabs[tab].color = Accent * new Color(0.40f, 0.40f, 0.46f, 1f);
+            tabs[tab].color = Color.Lerp(ThemeCard, Accent, 0.34f);
             hudSetting!.text = Options.Hud ? "Performance HUD: On" : "Performance HUD: Off";
             detailSetting!.text = Options.DetailedHud ? "HUD detail: Full" : "HUD detail: FPS only";
             positionSetting!.text = Options.RightHud ? "HUD position: Top right" : "HUD position: Top left";
             motionSetting!.text = Options.Motion ? "Menu motion: On" : "Menu motion: Off";
-            accentSetting!.text = "Accent: " + AccentNames[Options.Accent];
+            accentSetting!.text = "Accent: " + (KitDesign.IsHex(Design.Accent) ? "Custom" : AccentNames[Options.Accent]);
         }
         if (hud == null)
             return;
         hud.SetActive(Options.Hud);
+        hudCard!.GetComponent<Image>().color = ThemePanel;
         hudTrim!.color = Accent;
         hudText!.color = Accent;
         var anchor = new Vector2(Options.RightHud ? 1f : 0f, 1f);
-        hudCard!.anchorMin = anchor;
+        hudCard.anchorMin = anchor;
         hudCard.anchorMax = anchor;
         hudCard.pivot = anchor;
         hudCard.anchoredPosition = new Vector2(Options.RightHud ? -14f : 14f, -14f);
@@ -322,12 +350,12 @@ public sealed partial class CashMenu
             {
                 hud = CreateCanvas("Cash Kit Performance", 32001, interactive: false);
                 UnityEngine.Object.DontDestroyOnLoad(hud);
-                hudCard = Block(hud.transform, "HUD", 0, 0, 246, 27, Ink);
-                hudTrim = Block(hudCard, "Accent", -123, 0, 3, 27, Accent).gameObject.GetComponent<Image>();
+                hudCard = Block(hud.transform, "HUD", 0, 0, 246, 27, ThemePanel, track: false);
+                hudTrim = Block(hudCard, "Accent", -123, 0, 3, 27, Accent, track: false).gameObject.GetComponent<Image>();
                 var edge = hudTrim.rectTransform;
                 edge.anchorMin = edge.anchorMax = new Vector2(0, 0.5f);
                 edge.anchoredPosition = new Vector2(1.5f, 0);
-                hudText = Text(hudCard, "FPS —", -123, 0, 246, 27, 12, Accent, bold: true, centered: true);
+                hudText = Text(hudCard, "FPS —", -123, 0, 246, 27, 12, Accent, bold: true, centered: true, track: false);
                 var rect = hudText.rectTransform;
                 rect.anchorMin = Vector2.zero;
                 rect.anchorMax = Vector2.one;
@@ -371,7 +399,7 @@ public sealed partial class CashMenu
         return root;
     }
 
-    private static TMP_InputField FieldInput(Transform parent, string name, string value,
+    private TMP_InputField FieldInput(Transform parent, string name, string value,
         float left, float y, float width, int length, bool numeric)
     {
         var field = Block(parent, name, left, y, width, 35, Field);
@@ -396,16 +424,18 @@ public sealed partial class CashMenu
         return rect;
     }
 
-    private static RectTransform Block(Transform parent, string name, float left, float y,
-        float width, float height, Color color)
+    private RectTransform Block(Transform parent, string name, float left, float y,
+        float width, float height, Color color, bool track = true)
     {
         var rect = Child(parent, name, left + width / 2f, y, width, height);
-        rect.gameObject.AddComponent<Image>().color = color;
+        var image = rect.gameObject.AddComponent<Image>();
+        image.color = color;
+        if (track) themeBlocks.Add((image, color));
         return rect;
     }
 
-    private static TextMeshProUGUI Text(Transform parent, string value, float left, float y,
-        float width, float height, float size, Color color, bool bold = false, bool centered = false)
+    private TextMeshProUGUI Text(Transform parent, string value, float left, float y,
+        float width, float height, float size, Color color, bool bold = false, bool centered = false, bool track = true)
     {
         var rect = Child(parent, "Text", left + width / 2f, y, width, height);
         var label = rect.gameObject.AddComponent<TextMeshProUGUI>();
@@ -416,19 +446,21 @@ public sealed partial class CashMenu
         label.richText = false;
         label.raycastTarget = false;
         label.text = value;
+        if (track) themeTexts.Add((label, color));
         return label;
     }
 
-    private static Button MakeButton(Transform parent, string value, float left, float y, float width, Action click, bool bright = false)
+    private Button MakeButton(Transform parent, string value, float left, float y, float width, Action click, bool bright = false)
         => MakeButton(parent, value, left, y, width, click, out _, bright);
 
-    private static Button MakeButton(Transform parent, string value, float left, float y, float width,
+    private Button MakeButton(Transform parent, string value, float left, float y, float width,
         Action click, out TextMeshProUGUI label, bool bright = false)
     {
-        var rect = Block(parent, value, left, y, width, 35, bright ? new Color(0.33f, 0.25f, 0.43f) : Surface);
+        var rect = Block(parent, value, left, y, width, 35, bright ? ThemeButton : ThemeCard, track: false);
         var button = rect.gameObject.AddComponent<Button>();
         button.targetGraphic = rect.gameObject.GetComponent<Image>();
         button.onClick.AddListener(DelegateSupport.ConvertDelegate<UnityAction>(click));
+        themeButtons.Add((button, bright));
         label = Text(rect, value, -width / 2f, 0, width, 35, 13, White, bold: true, centered: true);
         return button;
     }

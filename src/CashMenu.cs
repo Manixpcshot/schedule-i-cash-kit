@@ -12,7 +12,7 @@ using MelonLoader;
 using MelonLoader.Utils;
 using UnityEngine;
 
-[assembly: MelonInfo(typeof(ScheduleCashKit.CashMenu), "Schedule I Cash Kit", "0.2.0", "Manixpcshot")]
+[assembly: MelonInfo(typeof(ScheduleCashKit.CashMenu), "Schedule I Cash Kit", "0.3.0", "Manixpcshot")]
 [assembly: MelonGame("TVGS", "Schedule I")]
 
 namespace ScheduleCashKit;
@@ -42,6 +42,7 @@ public sealed partial class CashMenu : MelonMod
         try { settings = KitSettings.Read(settingsPath); }
         catch (Exception exception) { LoggerInstance.Warning("Settings could not be loaded: " + exception.Message); }
         amountValue = Options.Amount;
+        favorites.UnionWith(settings.Favorites);
         LoggerInstance.Msg("F5 or F8 opens Cash Kit. Gameplay controls require a solo world.");
     }
 
@@ -60,10 +61,9 @@ public sealed partial class CashMenu : MelonMod
             return;
 
         visibility = Options.Motion
-            ? Mathf.MoveTowards(visibility, open ? 1f : 0f, Time.unscaledDeltaTime * 7f)
+            ? Mathf.MoveTowards(visibility, open ? 1f : 0f, Time.unscaledDeltaTime * 7f * Design.Speed / 100f)
             : open ? 1f : 0f;
-        fade!.alpha = visibility;
-        card!.anchoredPosition = new Vector2(0, -18f * (1f - visibility) * (1f - visibility));
+        AnimateCard();
         if (!open && visibility <= 0f)
         {
             if (overlay.activeSelf) overlay.SetActive(false);
@@ -71,7 +71,10 @@ public sealed partial class CashMenu : MelonMod
         }
 
         if (open)
+        {
+            UpdateMenuDrag();
             AnimatePage();
+        }
 
         if (open && Time.unscaledTime >= nextRefresh)
         {
@@ -94,6 +97,7 @@ public sealed partial class CashMenu : MelonMod
         holdCash = false;
         holdStamina = false;
         pendingChange = null;
+        ResetItemCatalog();
     }
 
     public override void OnApplicationQuit() => Close();
@@ -124,6 +128,7 @@ public sealed partial class CashMenu : MelonMod
     {
         if (!open)
             return;
+        FinishDrag();
         RememberAmount();
         open = false;
         if (fade != null) fade.blocksRaycasts = false;

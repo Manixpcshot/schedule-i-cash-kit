@@ -78,7 +78,7 @@ try {
     $temp = New-Item -ItemType Directory -Path (Join-Path ([IO.Path]::GetTempPath()) ('ScheduleCashKit-' + [guid]::NewGuid()))
     Write-Host "Game folder: $game"
     Write-Host 'Downloading Cash Kit...'
-    Download-Verified 'https://github.com/Manixpcshot/schedule-i-cash-kit/releases/download/v0.2.0/ScheduleCashKit.dll' (Join-Path $temp.FullName 'ScheduleCashKit.dll') 'FF8FD2E25F2A50CC9DB72C3F798C96E6111FB5958BA8DAF984E741398683D1DF'
+    Download-Verified 'https://github.com/Manixpcshot/schedule-i-cash-kit/releases/download/v0.3.0/ScheduleCashKit.dll' (Join-Path $temp.FullName 'ScheduleCashKit.dll') 'EA28A5391751616D5FA8791AB7171D21D8166177F84AA4DCABAB39AB14098847'
 
     if (!$hasMelonLoader) {
         Write-Host 'Downloading MelonLoader 0.7.3 x64...'
